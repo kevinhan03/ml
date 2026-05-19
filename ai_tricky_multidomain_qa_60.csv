@@ -1,0 +1,54 @@
+﻿question,answer
+Let H_n = 1 + 1/2 + ... + 1/n. Find the exact value of lim_{n->infinity} n*(H_{2n} - H_n - ln(2)).,-0.25
+Evaluate the exact value of the integral from 0 to infinity of x^3/(e^x - 1) dx.,pi^4/15
+"Let H be the 4 by 4 matrix with H_ij = 1/(i+j-1) for 1 <= i,j <= 4. Find det(H).",1/6048000
+"Let r1, r2, r3 be the three roots of x^3 - 3x + 1 = 0. Find r1^4 + r2^4 + r3^4.",18
+"How many permutations (a1, a2, ..., a8) of 1,2,...,8 satisfy |a_i - a_{i+1}| != 1 for every i from 1 to 7?",5242
+Find the coefficient of x^6 in (1 + x + x^2)^10.,2850
+"Let x, y, z be positive real numbers satisfying x + 2y + 3z = 18. Find the maximum possible value of x*y^2*z^3.",729
+Let z range over the four complex roots of z^5 = 1 with z != 1. Find the exact value of the sum of 1/(1-z) over those four roots.,2
+"On an island, knights always tell the truth and knaves always lie. A says: 'B is a knave.' B says: 'A and C are the same type.' C says: 'I am a knight if and only if A is a knave.' Determine the types of A, B, and C.",A=knave; B=knight; C=knave
+"Exactly one of A, B, and C is guilty, and exactly one of the following statements is true. A says: 'B is guilty.' B says: 'A and C are innocent.' C says: 'A is guilty.' Who is guilty?",A
+"Five people A, B, C, D, and E stand in a line. B is in position 5. C is immediately to the right of D. E is in position 4. A is to the left of B, is not adjacent to B, and is not in position 1. What is D's position?",1
+"For an integer N between 1 and 10 inclusive, consider these four statements: S1: N is even. S2: N is prime. S3: N > 5. S4: N is a perfect square. If exactly two statements are true, what is the sum of all possible values of N?",46
+"How many truth assignments to A, B, C, and D make the formula (A XOR B) AND (B OR C) AND NOT(C AND D) true?",4
+"A rule says: 'If a file is encrypted, then it must be archived unless it is marked temporary.' A file is encrypted and not archived. What must be true about the file?",It is marked temporary
+"The statement 'Every reviewer rejected at least one paper, and one paper was rejected by every reviewer' is true. Does it logically follow that there is a reviewer who rejected every paper? Answer yes or no.",No
+A card has exactly one sentence written on each side. Side 1 says: 'The sentence on the other side is true.' Side 2 says: 'Exactly one of the two sentences on this card is true.' How many of the two sentences are true?,0
+"Maximize 5x + 4y subject to 6x + 4y <= 24, x + 2y <= 6, -x + y <= 1, x >= 0, y >= 0. What is the maximum value?",21
+"Maximize 17a + 23b + 19c subject to 5a + 7b + 6c <= 53, where a, b, and c are nonnegative integers. What is the maximum value?",178
+"Among real numbers x, y, z satisfying x + y + z = 6 and x + 2y + 3z = 14, what is the minimum possible value of x^2 + y^2 + z^2?",14
+"Five jobs have processing times 8, 7, 6, 5, and 4. They must be assigned to two identical machines. What is the minimum possible makespan?",15
+"A directed network has capacities S->A:3, S->B:2, A->B:1, A->T:2, B->T:3. What is the maximum S-T flow value?",5
+"In an EOQ model, annual demand is 1200 units, setup cost is 50 per order, and annual holding cost is 2 per unit. What is the economic order quantity?",100*sqrt(6)
+"A product costs 4, sells for 10, and has salvage value 1. Demand takes values 0,1,2,3,4 with probabilities 0.10,0.20,0.25,0.25,0.20. What order quantity maximizes expected profit?",3
+"Order these events chronologically and give the event that comes third: Magna Carta signed (1215), Black Death reaches Europe (1347), Gutenberg printing press developed around 1450, Columbus's first voyage (1492), Reformation begins (1517).",Gutenberg printing press
+A document was written in 1600. Which century is the year 1600 in?,16th century
+"The Treaty of Westphalia was signed in 1648, and the Congress of Vienna began in 1814. How many years after the Treaty of Westphalia did the Congress of Vienna begin?",166
+"A fictional diary dated 1490 says: 'I read the news of Columbus reaching the Americas.' Based only on the dates, is this diary anachronistic? Answer yes or no.",Yes
+Which came earlier: the Meiji Restoration in Japan (1868) or the end of the American Civil War (1865)?,End of the American Civil War
+"A historian says Event A happened 12 years before Event B, Event B happened 7 years after Event C, and Event C happened in 1848. In what year did Event A happen?",1843
+A letter written in 1916 by a soldier describing trench conditions during World War I is being used to study soldiers' wartime experiences. Is it a primary or secondary source?,Primary source
+"A museum label says: 'This medieval European artifact from 1250 was influenced by the Renaissance humanism of the 1500s.' Based on chronology alone, what is the problem?",Anachronism
+A company policy says: 'All contractors must attend security training unless they are temporary interns. Full-time employees are not contractors.' Mina is a temporary intern and a contractor. Must Mina attend security training? Answer yes or no.,No
+A store says: 'Items bought before March 1 can be returned within 30 days. Items bought on or after March 1 can be returned within 14 days.' Sam bought an item on February 28 and tried to return it on March 25. Is the return within the allowed period? Answer yes or no.,Yes
+"Lena gave Nora her notebook after she finished the exam. In this sentence, who finished the exam if 'she' refers to Lena?",Lena
+"The instruction says: 'Do not approve a request unless both the budget is confirmed and the manager has signed.' The budget is confirmed, but the manager has not signed. Should the request be approved? Answer yes or no.",No
+"A contest rule says: 'A submission is valid only if it is uploaded before midnight and includes either a PDF report or a video demo, but not both.' A team uploads before midnight and includes both a PDF report and a video demo. Is the submission valid? Answer yes or no.",No
+"The notice says: 'The library is closed every Monday except during exam week, when it is open daily.' During exam week, a student visits on Monday. Is the library open? Answer yes or no.",Yes
+Article A is longer than Article B. Article C is shorter than Article B but longer than Article D. Which article is the shortest?,Article D
+"A grading rule says: 'If the final answer is correct, give 10 points unless the method uses a prohibited theorem, in which case give 4 points. If the final answer is wrong, give 0 points regardless of method.' A student has the correct final answer but used a prohibited theorem. How many points should the student receive?",4
+Treatment A succeeds in 81 of 87 small cases and 192 of 263 large cases. Treatment B succeeds in 234 of 270 small cases and 55 of 80 large cases. Which treatment has the higher overall success rate?,Treatment B
+"A disease affects 1% of a population. A test is positive with probability 0.95 if the person has the disease and with probability 0.05 if the person does not. Given a positive test, what is the probability the person has the disease?",19/118
+"In a two-sided sign test with 10 non-tied paired observations, the smaller sign count is 1. What is the exact two-sided p-value?",11/512
+"Class A has 20 students with average 80. Class B has 30 students with average 70. If the two classes are combined, what is the combined average?",74
+"In a randomized trial, the treatment group has lower mortality than the control group. However, among only patients who complied with their assigned treatment, mortality is higher in the treatment group. Which comparison preserves the original randomization: intention-to-treat or per-protocol?",intention-to-treat
+"A fair die is rolled until a 6 appears. After observing that the first roll is not 6, what is the expected additional number of rolls until a 6 appears?",6
+"How many inversions are in the sequence [9,1,8,2,7,3,6,4,5]?",20
+"Insert the keys 5,2,8,1,3,7,9,6 into an initially empty binary search tree. Using edge count, what is the height of the final tree?",3
+"In a DAG with edges A->B, A->C, A->D, B->E, B->F, C->F, C->E, D->C, D->F, E->G, F->G, how many directed paths are there from A to G?",7
+Let T(1)=1 and T(n)=2T(n/2)+n*log2(n) for n a power of 2. What is T(8)?,56
+"How many topological orderings of A,B,C,D,E satisfy A before C, B before C, C before D, and B before E?",7
+"A hash table has size 11 and uses h(k)=k mod 11 with linear probing. Insert 22, 1, 13, 24, 35 in that order. At which index is 35 stored?",4
+What is the length of the longest common subsequence of ABCBDAB and BDCABA?,4
+"A graph has directed weighted edges A->B:2, A->C:5, B->C:-4, C->D:3, B->D:10. What is the shortest path distance from A to D?",1

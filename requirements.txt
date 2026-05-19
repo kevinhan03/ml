@@ -1,0 +1,8 @@
+pandas
+numpy
+datasets
+openai
+anthropic
+google-genai
+python-dotenv
+tqdm
