@@ -1,8 +1,7 @@
 pandas
 numpy
-datasets
-openai
-anthropic
-google-genai
-python-dotenv
-tqdm
+scikit-learn
+matplotlib
+seaborn
+joblib
+xgboost

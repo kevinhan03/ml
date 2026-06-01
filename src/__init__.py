@@ -1,1 +1,1 @@
-"""LLM evaluation data generation pipeline."""
+"""Fashion return prediction utilities."""

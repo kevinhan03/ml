@@ -1,0 +1,46 @@
+|--- customerId_level_return_code_K <= 0.00
+|   |--- customerId_level_return_code_J <= 0.99
+|   |   |--- customerId_level_return_code_I <= 0.99
+|   |   |   |--- customerId_level_return_code_I <= 0.00
+|   |   |   |   |--- class: 0
+|   |   |   |--- customerId_level_return_code_I >  0.00
+|   |   |   |   |--- class: 1
+|   |   |--- customerId_level_return_code_I >  0.99
+|   |   |   |--- yearOfBirth <= 1979.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- yearOfBirth >  1979.50
+|   |   |   |   |--- class: 0
+|   |--- customerId_level_return_code_J >  0.99
+|   |   |--- yearOfBirth <= 1990.50
+|   |   |   |--- premier <= 0.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- premier >  0.50
+|   |   |   |   |--- class: 0
+|   |   |--- yearOfBirth >  1990.50
+|   |   |   |--- yearOfBirth <= 2003.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- yearOfBirth >  2003.50
+|   |   |   |   |--- class: 0
+|--- customerId_level_return_code_K >  0.00
+|   |--- customerId_level_return_code_K <= 0.25
+|   |   |--- customerId_level_return_code_K <= 0.10
+|   |   |   |--- customerId_level_return_code_K <= 0.05
+|   |   |   |   |--- class: 1
+|   |   |   |--- customerId_level_return_code_K >  0.05
+|   |   |   |   |--- class: 1
+|   |   |--- customerId_level_return_code_K >  0.10
+|   |   |   |--- customerId_level_return_code_D <= 0.00
+|   |   |   |   |--- class: 1
+|   |   |   |--- customerId_level_return_code_D >  0.00
+|   |   |   |   |--- class: 1
+|   |--- customerId_level_return_code_K >  0.25
+|   |   |--- customerId_level_return_code_K <= 0.99
+|   |   |   |--- customerId_level_return_code_I <= 0.49
+|   |   |   |   |--- class: 1
+|   |   |   |--- customerId_level_return_code_I >  0.49
+|   |   |   |   |--- class: 0
+|   |   |--- customerId_level_return_code_K >  0.99
+|   |   |   |--- yearOfBirth <= 1992.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- yearOfBirth >  1992.50
+|   |   |   |   |--- class: 0

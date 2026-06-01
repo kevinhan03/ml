@@ -5,3 +5,8 @@ __pycache__/
 results/*.csv
 results/*.json
 data/generated/
+data/raw/*.pkl
+data/raw/*.pkl.gz
+results/**/*.pkl
+results/**/*.pkl.gz
+results/**/*.joblib

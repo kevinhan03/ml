@@ -1,78 +1,80 @@
-# LLM QA Response Collection Pipeline
+# Fashion Return Prediction
 
-Python pipeline for:
+Colab-based machine learning project for predicting return likelihood in an online fashion shopping mall.
 
-1. Loading CSV, JSON, JSONL, or SQuAD QA data
-2. Building a basic QA prompt
-4. Calling OpenAI, Anthropic, and Gemini APIs
-5. Saving responses incrementally to CSV
+Project topic:
 
-This project intentionally does not include ML analysis, ranking, visualization, UI, databases, or authentication.
+> Reduce return costs and improve operations by predicting which fashion orders are likely to be returned.
 
-## Setup
+## Goal
+
+The notebook builds a classification model that predicts whether an order or item will be returned. It also turns model scores into practical operating actions, such as identifying high-risk orders and estimating potential return-cost savings.
+
+## Colab Notebook
+
+Open this notebook in Google Colab:
+
+```text
+notebooks/fashion_return_prediction_colab.ipynb
+```
+
+The notebook covers:
+
+1. Dataset loading
+2. Basic EDA
+3. Target column detection or manual target selection
+4. Missing-value handling
+5. Numeric and categorical preprocessing
+6. Logistic Regression baseline
+7. Random Forest comparison model
+8. ROC-AUC, PR-AUC, F1, precision, recall, and confusion matrix
+9. High-return-risk segment analysis
+10. Simple cost-saving simulation
+11. Model export with `joblib`
+
+## Dataset
+
+The current configured dataset path is:
+
+```python
+DATA_PATH = "data/raw/asos_return_prediction_interpretable.pkl"
+TARGET_COLUMN = "isReturned"
+```
+
+In Colab, place the file here:
+
+```text
+MyDrive/ml/data/raw/asos_return_prediction_interpretable.pkl
+```
+
+If you use another dataset, update:
+
+```python
+DATA_PATH = "data/raw/your_dataset.csv"
+TARGET_COLUMN = "your_return_target_column"
+```
+
+Recommended target format:
+
+```text
+0 = not returned
+1 = returned
+```
+
+String targets such as `returned`, `not_returned`, `yes`, `no`, `true`, and `false` are also handled by the notebook.
+
+## Local Setup
 
 ```powershell
 cd C:\dev\ml
-py -3.11 -m venv .venv
 .\.venv\Scripts\activate
 python -m pip install -r requirements.txt
 ```
 
-If Python 3.11 is not installed, install Python 3.11+ first, then recreate the venv.
-
-## Configuration
-
-Edit `.env`:
-
-```env
-OPENAI_API_KEY=
-ANTHROPIC_API_KEY=
-GEMINI_API_KEY=
-OPENAI_MODEL=gpt-4o-mini
-ANTHROPIC_MODEL=claude-3-5-haiku-latest
-GEMINI_MODEL=gemini-2.0-flash
-DATASET_PATH=data/raw/sample_qa.csv
-CONTEXT_COLUMN=context
-QUESTION_COLUMN=question
-ANSWER_COLUMN=answer
-DATASET_SOURCE=squad
-SAMPLE_LIMIT=5
-DRY_RUN=true
-OUTPUT_CSV=results/llm_responses_scored.csv
-```
-
-Use `DRY_RUN=true` to verify the pipeline without API calls.
-Use `DRY_RUN=false` after adding API keys to call real models.
-Set `OPENAI_MODEL`, `ANTHROPIC_MODEL`, and `GEMINI_MODEL` to the exact model IDs you want to test.
-If your CSV uses different column names, set `CONTEXT_COLUMN`, `QUESTION_COLUMN`, and `ANSWER_COLUMN`.
-
-## Run
+Run the local step 5 feature/model artifact generation:
 
 ```powershell
-python main.py
+python -m src.asos_step5
 ```
 
-Results are saved incrementally to:
-
-```text
-results/llm_responses_scored.csv
-```
-
-The output includes `is_correct`, where `1` means the response matched the reference answer and `0` means it did not.
-
-## SQuAD Example
-
-To load SQuAD from HuggingFace instead of the local sample:
-
-```env
-DATASET_PATH=
-DATASET_SOURCE=squad
-SAMPLE_LIMIT=10
-DRY_RUN=true
-```
-
-Then run:
-
-```powershell
-python main.py
-```
+No API keys are required.

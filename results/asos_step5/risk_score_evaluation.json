@@ -1,0 +1,36 @@
+{
+  "customer_model":{
+    "train_roc_auc":0.5901190726,
+    "test_roc_auc":0.5901204947,
+    "train_pr_auc":0.6086784451,
+    "test_pr_auc":0.6089300358
+  },
+  "product_model":{
+    "train_roc_auc":0.6221357736,
+    "test_roc_auc":0.6218717915,
+    "train_pr_auc":0.6222099583,
+    "test_pr_auc":0.6219343539
+  },
+  "leakage_check":{
+    "customer_model":{
+      "flagged_features_present":[
+
+      ],
+      "flagged_feature_importance":{
+
+      },
+      "flagged_importance_sum":0.0,
+      "note":"These features can be valid if computed only from data available before prediction time. If they were computed using the full dataset or future returns, they may cause target leakage."
+    },
+    "product_model":{
+      "flagged_features_present":[
+
+      ],
+      "flagged_feature_importance":{
+
+      },
+      "flagged_importance_sum":0.0,
+      "note":"These features can be valid if computed only from data available before prediction time. If they were computed using the full dataset or future returns, they may cause target leakage."
+    }
+  }
+}

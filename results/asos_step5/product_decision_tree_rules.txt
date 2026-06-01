@@ -1,0 +1,46 @@
+|--- variantID_level_return_code_K <= 0.25
+|   |--- avgGbpPrice <= 13.95
+|   |   |--- avgGbpPrice <= 7.99
+|   |   |   |--- variantID_level_return_code_J <= 0.02
+|   |   |   |   |--- class: 0
+|   |   |   |--- variantID_level_return_code_J >  0.02
+|   |   |   |   |--- class: 0
+|   |   |--- avgGbpPrice >  7.99
+|   |   |   |--- variantID_level_return_code_K <= 0.11
+|   |   |   |   |--- class: 0
+|   |   |   |--- variantID_level_return_code_K >  0.11
+|   |   |   |   |--- class: 0
+|   |--- avgGbpPrice >  13.95
+|   |   |--- avgGbpPrice <= 28.20
+|   |   |   |--- variantID_level_return_code_K <= 0.11
+|   |   |   |   |--- class: 1
+|   |   |   |--- variantID_level_return_code_K >  0.11
+|   |   |   |   |--- class: 0
+|   |   |--- avgGbpPrice >  28.20
+|   |   |   |--- variantID_level_return_code_K <= 0.10
+|   |   |   |   |--- class: 1
+|   |   |   |--- variantID_level_return_code_K >  0.10
+|   |   |   |   |--- class: 1
+|--- variantID_level_return_code_K >  0.25
+|   |--- avgGbpPrice <= 15.28
+|   |   |--- variantID_level_return_code_K <= 0.40
+|   |   |   |--- variantID_level_return_code_H <= 0.02
+|   |   |   |   |--- class: 0
+|   |   |   |--- variantID_level_return_code_H >  0.02
+|   |   |   |   |--- class: 0
+|   |   |--- variantID_level_return_code_K >  0.40
+|   |   |   |--- variantID_level_return_code_K <= 0.51
+|   |   |   |   |--- class: 0
+|   |   |   |--- variantID_level_return_code_K >  0.51
+|   |   |   |   |--- class: 0
+|   |--- avgGbpPrice >  15.28
+|   |   |--- variantID_level_return_code_K <= 0.35
+|   |   |   |--- variantID_level_return_code_H <= 0.00
+|   |   |   |   |--- class: 0
+|   |   |   |--- variantID_level_return_code_H >  0.00
+|   |   |   |   |--- class: 0
+|   |   |--- variantID_level_return_code_K >  0.35
+|   |   |   |--- variantID_level_return_code_I <= 0.09
+|   |   |   |   |--- class: 0
+|   |   |   |--- variantID_level_return_code_I >  0.09
+|   |   |   |   |--- class: 0

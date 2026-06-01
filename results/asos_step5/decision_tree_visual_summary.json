@@ -1,0 +1,10 @@
+{
+  "test_rows": 368598,
+  "test_return_rate": 0.5425802635933998,
+  "customer_top_decile_return_rate": 0.9530927835051546,
+  "customer_bottom_decile_return_rate": 0.14256646771568096,
+  "product_top_decile_return_rate": 0.810119370591427,
+  "product_bottom_decile_return_rate": 0.1664405860010852,
+  "customer_top_vs_bottom_lift": 6.6852521408182675,
+  "product_top_vs_bottom_lift": 4.8673186634066825
+}
