@@ -8,7 +8,7 @@ Project topic:
 
 ## Goal
 
-The notebook builds a classification model that predicts whether an order or item will be returned. It also turns model scores into practical operating actions, such as identifying high-risk orders and estimating potential return-cost savings.
+The project builds classification models that predict whether an order or item will be returned. It compares multiple model families on the original dataset features after excluding direct return-history features, then turns model scores into practical operating actions such as identifying high-risk orders and estimating potential return-cost savings.
 
 ## Colab Notebook
 
@@ -26,7 +26,7 @@ The notebook covers:
 4. Missing-value handling
 5. Numeric and categorical preprocessing
 6. Logistic Regression baseline
-7. Random Forest comparison model
+7. Decision Tree, MLP, Random Forest, and XGBoost comparison models
 8. ROC-AUC, PR-AUC, F1, precision, recall, and confusion matrix
 9. High-return-risk segment analysis
 10. Simple cost-saving simulation
@@ -71,10 +71,31 @@ cd C:\dev\ml
 python -m pip install -r requirements.txt
 ```
 
-Run the local step 5 feature/model artifact generation:
+Run the local model comparison on the original dataset features:
 
 ```powershell
 python -m src.asos_step5
+```
+
+By default, the local script samples `200,000` train rows and `100,000` test rows for the model comparison. Use `0` to run each model on the full split:
+
+```powershell
+python -m src.asos_step5 --candidate-train-rows 0 --candidate-test-rows 0
+```
+
+The comparison output is saved to:
+
+```text
+results/asos_step5/model_comparison.csv
+```
+
+After model comparison, the script uses XGBoost as the final model because it balances ROC-AUC and PR-AUC with stronger F1/recall performance. It saves row-level test probabilities, defines high-risk rows as the top 30% by predicted return probability, records the implied probability cutoff, and creates SHAP summaries for high-risk rows.
+
+```text
+results/asos_step5/final_model_test_predictions.csv
+results/asos_step5/xgboost_test_predictions.csv
+results/asos_step5/high_risk_shap_summary.csv
+results/asos_step5/high_risk_positive_shap_values.csv
 ```
 
 No API keys are required.

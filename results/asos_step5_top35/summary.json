@@ -1,0 +1,29 @@
+{
+  "rows":1842986,
+  "columns":36,
+  "target":"isReturned",
+  "positive_rate":0.542580356,
+  "train_rows":1474388,
+  "test_rows":368598,
+  "feature_set":"original_features",
+  "feature_count":29,
+  "models":[
+    "logistic_regression",
+    "decision_tree",
+    "xgboost",
+    "random_forest",
+    "mlp"
+  ],
+  "candidate_models_run":false,
+  "candidate_train_rows":1474388,
+  "candidate_test_rows":368598,
+  "source_model_comparison":"results/asos_step5/model_comparison.csv",
+  "selected_final_model":"xgboost",
+  "high_risk_definition":"top_35%_by_predicted_return_probability",
+  "final_model":"xgboost",
+  "high_risk_top_share":0.35,
+  "high_risk_probability_cutoff":0.6305247545,
+  "high_risk_rows":129010,
+  "shap_rows":129010,
+  "shap_max_rows":0
+}

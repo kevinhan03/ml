@@ -5,12 +5,19 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+)
 from sklearn.model_selection import train_test_split
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
@@ -22,6 +29,8 @@ from xgboost import XGBClassifier
 TARGET_COLUMN = "isReturned"
 DEFAULT_DATA_PATH = Path("data/raw/asos_return_prediction_interpretable.pkl")
 DEFAULT_OUTPUT_DIR = Path("results/asos_step5")
+FINAL_MODEL_NAME = "xgboost"
+HIGH_RISK_TOP_SHARE = 0.30
 CUSTOMER_LEAKAGE_RISK_FEATURES = {
     "customerReturnRate",
     "returnsPerCustomer",
@@ -43,11 +52,13 @@ class Step5Config:
     output_dir: str
     test_size: float
     random_state: int
-    max_depth: int
-    min_samples_leaf: int
     run_candidate_models: bool
     candidate_train_rows: int
     candidate_test_rows: int
+    final_model_name: str
+    high_risk_top_share: float
+    high_risk_threshold: float
+    shap_max_rows: int
 
 
 def load_asos_dataset(data_path: Path) -> pd.DataFrame:
@@ -115,7 +126,9 @@ def final_base_features(df: pd.DataFrame) -> list[str]:
     return [
         column
         for column in df.columns
-        if column != TARGET_COLUMN and column not in DIRECT_RETURN_HISTORY_FEATURES
+        if column != TARGET_COLUMN
+        and column not in DIRECT_RETURN_HISTORY_FEATURES
+        and column not in RISK_SCORE_FEATURES
     ]
 
 
@@ -394,6 +407,20 @@ def build_candidate_models(random_state: int) -> dict[str, Pipeline]:
                 ),
             ]
         ),
+        "decision_tree": Pipeline(
+            [
+                ("imputer", SimpleImputer(strategy="median")),
+                (
+                    "model",
+                    DecisionTreeClassifier(
+                        max_depth=8,
+                        min_samples_leaf=500,
+                        class_weight="balanced",
+                        random_state=random_state,
+                    ),
+                ),
+            ]
+        ),
         "xgboost": Pipeline(
             [
                 ("imputer", SimpleImputer(strategy="median")),
@@ -447,9 +474,9 @@ def build_candidate_models(random_state: int) -> dict[str, Pipeline]:
 
 def evaluate_candidate_prediction_models(
     output_dir: Path,
-    train_scored: pd.DataFrame,
-    test_scored: pd.DataFrame,
-    base_features: list[str],
+    train_df: pd.DataFrame,
+    test_df: pd.DataFrame,
+    features: list[str],
     random_state: int,
     candidate_train_rows: int,
     candidate_test_rows: int,
@@ -457,99 +484,275 @@ def evaluate_candidate_prediction_models(
     model_dir = output_dir / CANDIDATE_MODEL_DIR
     model_dir.mkdir(parents=True, exist_ok=True)
     train_sample = sample_for_candidate_models(
-        train_scored,
+        train_df,
         candidate_train_rows,
         random_state,
     )
     test_sample = sample_for_candidate_models(
-        test_scored,
+        test_df,
         candidate_test_rows,
         random_state,
     )
-    feature_sets = {
-        "baseline_without_risk_scores": base_features,
-        "with_dt_risk_scores": base_features + RISK_SCORE_FEATURES,
-    }
     rows = []
-    for feature_set_name, features in feature_sets.items():
-        for model_name, model in build_candidate_models(random_state).items():
-            model.fit(train_sample[features], train_sample[TARGET_COLUMN])
-            probabilities = model.predict_proba(test_sample[features])[:, 1]
-            predictions = (probabilities >= 0.5).astype(int)
-            artifact_name = f"{feature_set_name}__{model_name}.joblib"
-            joblib.dump(
-                {
-                    "feature_set": feature_set_name,
-                    "model_name": model_name,
-                    "features": features,
-                    "target": TARGET_COLUMN,
-                    "train_rows": len(train_sample),
-                    "test_rows": len(test_sample),
-                    "pipeline": model,
-                },
-                model_dir / artifact_name,
-                compress=3,
-            )
-            rows.append(
-                {
-                    "feature_set": feature_set_name,
-                    "model": model_name,
-                    "artifact_path": str(model_dir / artifact_name),
-                    "train_rows": len(train_sample),
-                    "test_rows": len(test_sample),
-                    "feature_count": len(features),
-                    "roc_auc": float(
-                        roc_auc_score(test_sample[TARGET_COLUMN], probabilities)
-                    ),
-                    "pr_auc": float(
-                        average_precision_score(
-                            test_sample[TARGET_COLUMN],
-                            probabilities,
-                        )
-                    ),
-                    "accuracy": float(
-                        accuracy_score(test_sample[TARGET_COLUMN], predictions)
-                    ),
-                    "precision": float(
-                        precision_score(
-                            test_sample[TARGET_COLUMN],
-                            predictions,
-                            zero_division=0,
-                        )
-                    ),
-                    "recall": float(
-                        recall_score(
-                            test_sample[TARGET_COLUMN],
-                            predictions,
-                            zero_division=0,
-                        )
-                    ),
-                    "f1": float(
-                        f1_score(
-                            test_sample[TARGET_COLUMN],
-                            predictions,
-                            zero_division=0,
-                        )
-                    ),
-                }
-            )
-    results = pd.DataFrame(rows)
-    baseline = results[results["feature_set"] == "baseline_without_risk_scores"]
-    baseline = baseline.set_index("model")[["roc_auc", "pr_auc", "f1"]]
-    results["roc_auc_lift_vs_baseline"] = results.apply(
-        lambda row: row["roc_auc"] - baseline.loc[row["model"], "roc_auc"],
-        axis=1,
+    for model_name, model in build_candidate_models(random_state).items():
+        model.fit(train_sample[features], train_sample[TARGET_COLUMN])
+        probabilities = model.predict_proba(test_sample[features])[:, 1]
+        predictions = (probabilities >= 0.5).astype(int)
+        tn, fp, fn, tp = confusion_matrix(
+            test_sample[TARGET_COLUMN],
+            predictions,
+            labels=[0, 1],
+        ).ravel()
+        artifact_name = f"original_features__{model_name}.joblib"
+        joblib.dump(
+            {
+                "feature_set": "original_features",
+                "model_name": model_name,
+                "features": features,
+                "target": TARGET_COLUMN,
+                "train_rows": len(train_sample),
+                "test_rows": len(test_sample),
+                "pipeline": model,
+            },
+            model_dir / artifact_name,
+            compress=3,
+        )
+        rows.append(
+            {
+                "feature_set": "original_features",
+                "model": model_name,
+                "artifact_path": str(model_dir / artifact_name),
+                "train_rows": len(train_sample),
+                "test_rows": len(test_sample),
+                "feature_count": len(features),
+                "roc_auc": float(
+                    roc_auc_score(test_sample[TARGET_COLUMN], probabilities)
+                ),
+                "pr_auc": float(
+                    average_precision_score(
+                        test_sample[TARGET_COLUMN],
+                        probabilities,
+                    )
+                ),
+                "accuracy": float(
+                    accuracy_score(test_sample[TARGET_COLUMN], predictions)
+                ),
+                "true_negative": int(tn),
+                "false_positive": int(fp),
+                "false_negative": int(fn),
+                "true_positive": int(tp),
+                "precision": float(
+                    precision_score(
+                        test_sample[TARGET_COLUMN],
+                        predictions,
+                        zero_division=0,
+                    )
+                ),
+                "recall": float(
+                    recall_score(
+                        test_sample[TARGET_COLUMN],
+                        predictions,
+                        zero_division=0,
+                    )
+                ),
+                "f1": float(
+                    f1_score(
+                        test_sample[TARGET_COLUMN],
+                        predictions,
+                        zero_division=0,
+                    )
+                ),
+            }
+        )
+        pd.DataFrame(rows).to_csv(
+            output_dir / "model_comparison.csv",
+            index=False,
+        )
+    results = pd.DataFrame(rows).sort_values(
+        ["roc_auc", "pr_auc"],
+        ascending=False,
     )
-    results["pr_auc_lift_vs_baseline"] = results.apply(
-        lambda row: row["pr_auc"] - baseline.loc[row["model"], "pr_auc"],
-        axis=1,
-    )
-    results["f1_lift_vs_baseline"] = results.apply(
-        lambda row: row["f1"] - baseline.loc[row["model"], "f1"],
-        axis=1,
-    )
-    results.to_csv(output_dir / "candidate_model_comparison.csv", index=False)
+    results.to_csv(output_dir / "model_comparison.csv", index=False)
+    results[
+        [
+            "model",
+            "true_negative",
+            "false_positive",
+            "false_negative",
+            "true_positive",
+        ]
+    ].to_csv(output_dir / "confusion_matrices.csv", index=False)
     return results
+
+
+def positive_class_shap_values(shap_values: object) -> np.ndarray:
+    if isinstance(shap_values, list):
+        return np.asarray(shap_values[1])
+    values = np.asarray(shap_values)
+    if values.ndim == 3:
+        return values[:, :, 1]
+    return values
+
+
+def save_final_model_predictions_and_shap(
+    output_dir: Path,
+    candidate_results: pd.DataFrame,
+    test_df: pd.DataFrame,
+    features: list[str],
+    customer_features: list[str],
+    product_features: list[str],
+    high_risk_threshold: float,
+    shap_max_rows: int,
+    random_state: int,
+    final_model_name: str = FINAL_MODEL_NAME,
+    high_risk_top_share: float = HIGH_RISK_TOP_SHARE,
+) -> dict[str, object]:
+    import shap
+
+    final_model_rows = candidate_results[
+        candidate_results["model"].astype(str) == final_model_name
+    ]
+    if final_model_rows.empty:
+        available_models = sorted(candidate_results["model"].astype(str).unique())
+        raise ValueError(
+            f"Final model '{final_model_name}' not found. "
+            f"Available models: {available_models}"
+        )
+
+    final_result = final_model_rows.iloc[0]
+    selected_model_name = str(final_result["model"])
+    artifact = joblib.load(final_result["artifact_path"])
+    pipeline: Pipeline = artifact["pipeline"]
+
+    test_eval = sample_for_candidate_models(
+        test_df,
+        int(final_result["test_rows"]),
+        random_state,
+    ).copy()
+    probabilities = pipeline.predict_proba(test_eval[features])[:, 1]
+    test_eval["final_return_probability"] = probabilities
+    if not 0 < high_risk_top_share < 1:
+        raise ValueError("high_risk_top_share must be greater than 0 and less than 1.")
+
+    high_risk_count = int(np.ceil(len(test_eval) * high_risk_top_share))
+    high_risk_index = test_eval["final_return_probability"].nlargest(
+        high_risk_count,
+    ).index
+    high_risk_cutoff = float(
+        test_eval.loc[high_risk_index, "final_return_probability"].min()
+    )
+    test_eval["risk_group"] = "low_risk"
+    test_eval.loc[high_risk_index, "risk_group"] = "high_risk"
+
+    prediction_columns = [
+        TARGET_COLUMN,
+        "final_return_probability",
+        "risk_group",
+    ]
+    test_eval[prediction_columns + features].to_csv(
+        output_dir / "final_model_test_predictions.csv",
+        index=True,
+        index_label="row_id",
+    )
+    model_probability_column = f"{selected_model_name}_return_probability"
+    test_eval[
+        [
+            TARGET_COLUMN,
+            "final_return_probability",
+            "risk_group",
+        ]
+    ].rename(
+        columns={"final_return_probability": model_probability_column}
+    ).to_csv(
+        output_dir / f"{selected_model_name}_test_predictions.csv",
+        index=True,
+        index_label="row_id",
+    )
+
+    high_risk_df = test_eval[test_eval["risk_group"] == "high_risk"].copy()
+    if shap_max_rows > 0 and len(high_risk_df) > shap_max_rows:
+        high_risk_df = high_risk_df.sample(
+            n=shap_max_rows,
+            random_state=random_state,
+        ).sort_index()
+
+    if high_risk_df.empty:
+        shap_summary = pd.DataFrame(
+            columns=[
+                "row_id",
+                TARGET_COLUMN,
+                "final_return_probability",
+                "customer_positive_shap",
+                "product_positive_shap",
+                "total_positive_shap",
+            ]
+        )
+        shap_summary.to_csv(output_dir / "high_risk_shap_summary.csv", index=False)
+        return {
+            "final_model": selected_model_name,
+            "high_risk_top_share": high_risk_top_share,
+            "high_risk_probability_cutoff": high_risk_cutoff,
+            "high_risk_rows": 0,
+            "shap_rows": 0,
+        }
+
+    preprocessing_steps = pipeline.steps[:-1]
+    estimator = pipeline.steps[-1][1]
+    if preprocessing_steps:
+        transformed_features = Pipeline(preprocessing_steps).transform(
+            high_risk_df[features]
+        )
+    else:
+        transformed_features = high_risk_df[features].to_numpy()
+
+    if selected_model_name == "xgboost":
+        import xgboost as xgb
+
+        dmatrix = xgb.DMatrix(transformed_features)
+        shap_values = estimator.get_booster().predict(
+            dmatrix,
+            pred_contribs=True,
+        )[:, :-1]
+    else:
+        explainer = shap.TreeExplainer(estimator)
+        shap_values = positive_class_shap_values(
+            explainer.shap_values(transformed_features)
+        )
+    positive_shap = np.maximum(shap_values, 0)
+
+    customer_idx = [features.index(feature) for feature in customer_features]
+    product_idx = [features.index(feature) for feature in product_features]
+
+    shap_summary = pd.DataFrame(
+        {
+            "row_id": high_risk_df.index,
+            TARGET_COLUMN: high_risk_df[TARGET_COLUMN].to_numpy(),
+            "final_return_probability": high_risk_df[
+                "final_return_probability"
+            ].to_numpy(),
+            "customer_positive_shap": positive_shap[:, customer_idx].sum(axis=1),
+            "product_positive_shap": positive_shap[:, product_idx].sum(axis=1),
+            "total_positive_shap": positive_shap.sum(axis=1),
+        }
+    )
+    shap_summary.to_csv(output_dir / "high_risk_shap_summary.csv", index=False)
+
+    shap_feature_values = pd.DataFrame(
+        positive_shap,
+        columns=[f"positive_shap__{feature}" for feature in features],
+        index=high_risk_df.index,
+    )
+    shap_feature_values.index.name = "row_id"
+    shap_feature_values.to_csv(output_dir / "high_risk_positive_shap_values.csv")
+
+    return {
+        "final_model": selected_model_name,
+        "high_risk_top_share": high_risk_top_share,
+        "high_risk_probability_cutoff": high_risk_cutoff,
+        "high_risk_rows": int((test_eval["risk_group"] == "high_risk").sum()),
+        "shap_rows": len(shap_summary),
+        "shap_max_rows": shap_max_rows,
+    }
 
 
 def run_step5(
@@ -557,14 +760,17 @@ def run_step5(
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     test_size: float = 0.2,
     random_state: int = 42,
-    max_depth: int = 4,
-    min_samples_leaf: int = 500,
     run_candidate_models: bool = True,
     candidate_train_rows: int = 200_000,
     candidate_test_rows: int = 100_000,
+    final_model_name: str = FINAL_MODEL_NAME,
+    high_risk_top_share: float = HIGH_RISK_TOP_SHARE,
+    high_risk_threshold: float = 0.5,
+    shap_max_rows: int = 5_000,
 ) -> dict[str, object]:
     output_dir.mkdir(parents=True, exist_ok=True)
     df = load_asos_dataset(data_path)
+    features = final_base_features(df)
     customer_features, product_features = split_feature_groups(df)
 
     train_df, test_df = train_test_split(
@@ -574,41 +780,10 @@ def run_step5(
         stratify=df[TARGET_COLUMN],
     )
 
-    customer_tree = train_risk_tree(
-        train_df,
-        customer_features,
-        TARGET_COLUMN,
-        max_depth=max_depth,
-        min_samples_leaf=min_samples_leaf,
-        random_state=random_state,
-    )
-    product_tree = train_risk_tree(
-        train_df,
-        product_features,
-        TARGET_COLUMN,
-        max_depth=max_depth,
-        min_samples_leaf=min_samples_leaf,
-        random_state=random_state,
-    )
-
-    train_scored = add_risk_scores(
-        train_df,
-        customer_tree,
-        product_tree,
-        customer_features,
-        product_features,
-    )
-    test_scored = add_risk_scores(
-        test_df,
-        customer_tree,
-        product_tree,
-        customer_features,
-        product_features,
-    )
-    final_modeling_df = pd.concat(
+    modeling_df = pd.concat(
         [
-            train_scored.assign(split="train"),
-            test_scored.assign(split="test"),
+            train_df.assign(split="train"),
+            test_df.assign(split="test"),
         ],
         axis=0,
     ).sort_index()
@@ -618,51 +793,52 @@ def run_step5(
         output_dir=str(output_dir),
         test_size=test_size,
         random_state=random_state,
-        max_depth=max_depth,
-        min_samples_leaf=min_samples_leaf,
         run_candidate_models=run_candidate_models,
         candidate_train_rows=candidate_train_rows,
         candidate_test_rows=candidate_test_rows,
+        final_model_name=final_model_name,
+        high_risk_top_share=high_risk_top_share,
+        high_risk_threshold=high_risk_threshold,
+        shap_max_rows=shap_max_rows,
     )
 
-    final_modeling_df.to_pickle(output_dir / "final_modeling_dataset.pkl.gz", compression="gzip")
-    save_rules(output_dir, customer_tree, product_tree, customer_features, product_features)
-    evaluation = save_evaluation_artifacts(
-        output_dir,
-        customer_tree,
-        product_tree,
-        customer_features,
-        product_features,
-        train_scored,
-        test_scored,
+    modeling_df.to_pickle(
+        output_dir / "original_modeling_dataset.pkl.gz",
+        compression="gzip",
     )
-    base_features = final_base_features(df)
     candidate_results = None
+    shap_summary = None
     if run_candidate_models:
         candidate_results = evaluate_candidate_prediction_models(
             output_dir,
-            train_scored,
-            test_scored,
-            base_features,
+            train_df,
+            test_df,
+            features,
             random_state,
             candidate_train_rows,
             candidate_test_rows,
         )
+        shap_summary = save_final_model_predictions_and_shap(
+            output_dir,
+            candidate_results,
+            test_df,
+            features,
+            customer_features,
+            product_features,
+            high_risk_threshold,
+            shap_max_rows,
+            random_state,
+            final_model_name,
+            high_risk_top_share,
+        )
     joblib.dump(
         {
             "config": asdict(config),
-            "customer_tree": customer_tree,
-            "product_tree": product_tree,
-            "customer_features": customer_features,
-            "product_features": product_features,
-            "excluded_direct_return_history_features": sorted(
-                DIRECT_RETURN_HISTORY_FEATURES
-            ),
-            "final_base_features": base_features,
-            "final_features": base_features + RISK_SCORE_FEATURES,
+            "feature_set": "original_features",
+            "features": features,
             "target": TARGET_COLUMN,
         },
-        output_dir / "risk_score_artifacts.joblib",
+        output_dir / "model_comparison_artifacts.joblib",
         compress=3,
     )
 
@@ -671,32 +847,26 @@ def run_step5(
         "columns": len(df.columns),
         "target": TARGET_COLUMN,
         "positive_rate": float(df[TARGET_COLUMN].mean()),
-        "train_rows": len(train_scored),
-        "test_rows": len(test_scored),
-        "customer_feature_count": len(customer_features),
-        "product_feature_count": len(product_features),
-        "excluded_direct_return_history_feature_count": len(
-            DIRECT_RETURN_HISTORY_FEATURES
-        ),
-        "final_base_feature_count": len(base_features),
-        "final_feature_count": len(base_features) + len(RISK_SCORE_FEATURES),
-        "customer_risk_score_train_mean": float(train_scored["customer_risk_score"].mean()),
-        "customer_risk_score_test_mean": float(test_scored["customer_risk_score"].mean()),
-        "product_risk_score_train_mean": float(train_scored["product_risk_score"].mean()),
-        "product_risk_score_test_mean": float(test_scored["product_risk_score"].mean()),
-        "customer_risk_score_test_roc_auc": evaluation["customer_model"]["test_roc_auc"],
-        "customer_risk_score_test_pr_auc": evaluation["customer_model"]["test_pr_auc"],
-        "product_risk_score_test_roc_auc": evaluation["product_model"]["test_roc_auc"],
-        "product_risk_score_test_pr_auc": evaluation["product_model"]["test_pr_auc"],
+        "train_rows": len(train_df),
+        "test_rows": len(test_df),
+        "feature_set": "original_features",
+        "feature_count": len(features),
+        "models": list(build_candidate_models(random_state).keys()),
         "candidate_models_run": run_candidate_models,
+        "selected_final_model": final_model_name,
+        "high_risk_definition": f"top_{high_risk_top_share:.0%}_by_predicted_return_probability",
     }
     if candidate_results is not None:
         summary.update(
             {
                 "candidate_train_rows": int(candidate_results["train_rows"].iloc[0]),
                 "candidate_test_rows": int(candidate_results["test_rows"].iloc[0]),
+                "best_model_by_roc_auc": str(candidate_results.iloc[0]["model"]),
+                "best_roc_auc": float(candidate_results.iloc[0]["roc_auc"]),
             }
         )
+    if shap_summary is not None:
+        summary.update(shap_summary)
     pd.Series(summary).to_json(output_dir / "summary.json", indent=2)
     return summary
 
@@ -704,32 +874,53 @@ def run_step5(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Run ASOS return prediction: DT risk scores, final features, "
-            "and candidate model comparison."
+            "Run ASOS return prediction model comparison on original features."
         )
     )
     parser.add_argument("--data-path", type=Path, default=DEFAULT_DATA_PATH)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--test-size", type=float, default=0.2)
     parser.add_argument("--random-state", type=int, default=42)
-    parser.add_argument("--max-depth", type=int, default=4)
-    parser.add_argument("--min-samples-leaf", type=int, default=500)
     parser.add_argument(
         "--skip-candidate-models",
         action="store_true",
-        help="Only train DT risk score models and skip the four final candidate models.",
+        help="Only create the train/test modeling dataset and skip model comparison.",
     )
     parser.add_argument(
         "--candidate-train-rows",
         type=int,
         default=200_000,
-        help="Rows sampled from train split for final candidate models. Use 0 for all rows.",
+        help="Rows sampled from train split for model comparison. Use 0 for all rows.",
     )
     parser.add_argument(
         "--candidate-test-rows",
         type=int,
         default=100_000,
-        help="Rows sampled from test split for final candidate model evaluation. Use 0 for all rows.",
+        help="Rows sampled from test split for model evaluation. Use 0 for all rows.",
+    )
+    parser.add_argument(
+        "--final-model",
+        type=str,
+        default=FINAL_MODEL_NAME,
+        help="Model used for final row-level predictions and SHAP summaries.",
+    )
+    parser.add_argument(
+        "--high-risk-threshold",
+        type=float,
+        default=0.5,
+        help="Legacy probability threshold kept for reference in the summary.",
+    )
+    parser.add_argument(
+        "--high-risk-top-share",
+        type=float,
+        default=HIGH_RISK_TOP_SHARE,
+        help="Share of rows with the highest predicted return probability flagged as high risk.",
+    )
+    parser.add_argument(
+        "--shap-max-rows",
+        type=int,
+        default=5_000,
+        help="Maximum high-risk rows used for SHAP. Use 0 for all high-risk rows.",
     )
     return parser.parse_args()
 
@@ -741,11 +932,13 @@ def main() -> None:
         output_dir=args.output_dir,
         test_size=args.test_size,
         random_state=args.random_state,
-        max_depth=args.max_depth,
-        min_samples_leaf=args.min_samples_leaf,
         run_candidate_models=not args.skip_candidate_models,
         candidate_train_rows=args.candidate_train_rows,
         candidate_test_rows=args.candidate_test_rows,
+        final_model_name=args.final_model,
+        high_risk_top_share=args.high_risk_top_share,
+        high_risk_threshold=args.high_risk_threshold,
+        shap_max_rows=args.shap_max_rows,
     )
     for key, value in summary.items():
         print(f"{key}: {value}")

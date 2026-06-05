@@ -1,0 +1,6 @@
+model,true_negative,false_positive,false_negative,true_positive
+random_forest,91548,77056,47971,152023
+mlp,83806,84798,40455,159539
+xgboost,78222,90382,35477,164517
+decision_tree,79550,89054,46193,153801
+logistic_regression,89750,78854,66094,133900
